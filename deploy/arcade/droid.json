@@ -1,0 +1,49 @@
+{
+  "id": "droid",
+  "title": "Droid",
+  "tagline": "Infiltrate. Link. Take over.",
+  "description": "A top-down robot-hacking shooter. You are a tiny ghost droid on a hostile station: shoot robots down, or link with them and win a split-second circuit-routing duel to take over their bodies and weapons. Forty decks, a boss every ten and the Mainframe on deck 40. Every deck you clear raises your XP, strength and stamina.",
+  "genre": "Action / Hacking",
+  "color": "#26e7ff",
+  "cover": "droid.jpg",
+  "players": "1",
+  "tags": ["hacking", "shooter", "40 levels", "4 bosses", "6 difficulties"],
+  "command": "droid",
+  "args": ["-listen", "{address}", "-port", "{port}", "-data-dir", "{data}", "-trust-proxy-headers=true"],
+  "healthPath": "/healthz",
+  "idleStop": "30m",
+  "highScores": {
+    "paths": ["/api/scores?difficulty=all"],
+    "list": "entries",
+    "name": "name",
+    "score": "score",
+    "date": "date",
+    "detail": "difficulty",
+    "submitPath": "/api/scores"
+  },
+  "controls": [
+    { "keys": "← → ↑ ↓ / W A S D", "action": "Move (and pick a row in a duel)" },
+    { "keys": "Space / J", "action": "Fire; fire a pulse in a duel" },
+    { "keys": "E / K", "action": "Link with the robot in front of you" },
+    { "keys": "M / Tab", "action": "Deck map" },
+    { "keys": "Enter / P", "action": "Pause" }
+  ],
+  "keys": {
+    "up": "ArrowUp",
+    "down": "ArrowDown",
+    "left": "ArrowLeft",
+    "right": "ArrowRight",
+    "a": "Space",
+    "b": "KeyE",
+    "x": "KeyM",
+    "y": "KeyP",
+    "start": "Enter",
+    "select": "Escape"
+  },
+  "nativeGamepad": true,
+  "source": {
+    "repo": "https://github.com/rom/Droid",
+    "build": "make build",
+    "install": ["bin/droid:droid"]
+  }
+}

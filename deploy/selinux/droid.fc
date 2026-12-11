@@ -1,0 +1,12 @@
+/usr/local/bin/droid			--	gen_context(system_u:object_r:droid_exec_t,s0)
+
+/etc/droid(/.*)?				gen_context(system_u:object_r:droid_etc_t,s0)
+/etc/droid/tls(/.*)?				gen_context(system_u:object_r:droid_cert_t,s0)
+
+/var/lib/droid(/.*)?				gen_context(system_u:object_r:droid_var_lib_t,s0)
+/var/lib/droid/acme(/.*)?			gen_context(system_u:object_r:droid_acme_t,s0)
+
+/etc/systemd/system/droid\.service	--	gen_context(system_u:object_r:droid_unit_file_t,s0)
+/etc/systemd/system/droid-certs-reload\..*	--	gen_context(system_u:object_r:droid_unit_file_t,s0)
+/usr/lib/systemd/system/droid\.service	--	gen_context(system_u:object_r:droid_unit_file_t,s0)
+/usr/lib/systemd/system/droid-certs-reload\..*	--	gen_context(system_u:object_r:droid_unit_file_t,s0)

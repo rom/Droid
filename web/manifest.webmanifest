@@ -1,0 +1,16 @@
+{
+  "name": "Droid",
+  "short_name": "Droid",
+  "description": "Infiltrate a hostile station and take over its robots by winning circuit-routing hacking duels. 40 decks, bosses, six difficulties.",
+  "start_url": "./",
+  "scope": "./",
+  "display": "fullscreen",
+  "orientation": "any",
+  "background_color": "#04050d",
+  "theme_color": "#04050d",
+  "icons": [
+    { "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png" },
+    { "src": "favicon.svg", "sizes": "any", "type": "image/svg+xml" }
+  ]
+}

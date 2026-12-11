@@ -1,0 +1,122 @@
+## <summary>Droid (droid) robot-hacking arcade game server.</summary>
+
+########################################
+## <summary>
+##	Execute droid in the droid domain.
+## </summary>
+## <param name="domain">
+##	<summary>Domain allowed to transition.</summary>
+## </param>
+#
+interface(`droid_domtrans',`
+	gen_require(`
+		type droid_t, droid_exec_t;
+	')
+
+	corecmd_search_bin($1)
+	domtrans_pattern($1, droid_exec_t, droid_t)
+')
+
+########################################
+## <summary>
+##	Read the droid configuration.
+## </summary>
+## <param name="domain">
+##	<summary>Domain allowed access.</summary>
+## </param>
+#
+interface(`droid_read_config',`
+	gen_require(`
+		type droid_etc_t;
+	')
+
+	files_search_etc($1)
+	read_files_pattern($1, droid_etc_t, droid_etc_t)
+	list_dirs_pattern($1, droid_etc_t, droid_etc_t)
+')
+
+########################################
+## <summary>
+##	Install TLS certificates for droid
+##	(e.g. a certbot deploy hook domain).
+## </summary>
+## <param name="domain">
+##	<summary>Domain allowed access.</summary>
+## </param>
+#
+interface(`droid_manage_certs',`
+	gen_require(`
+		type droid_etc_t, droid_cert_t;
+	')
+
+	list_dirs_pattern($1, droid_etc_t, droid_etc_t)
+	manage_files_pattern($1, droid_cert_t, droid_cert_t)
+')
+
+########################################
+## <summary>
+##	Write ACME HTTP-01 challenge files into the droid webroot.
+## </summary>
+## <param name="domain">
+##	<summary>Domain allowed access.</summary>
+## </param>
+#
+interface(`droid_manage_acme',`
+	gen_require(`
+		type droid_var_lib_t, droid_acme_t;
+	')
+
+	files_search_var_lib($1)
+	search_dirs_pattern($1, droid_var_lib_t, droid_var_lib_t)
+	manage_dirs_pattern($1, droid_acme_t, droid_acme_t)
+	manage_files_pattern($1, droid_acme_t, droid_acme_t)
+')
+
+########################################
+## <summary>
+##	Manage the droid service with systemctl.
+## </summary>
+## <param name="domain">
+##	<summary>Domain allowed access.</summary>
+## </param>
+#
+interface(`droid_systemctl',`
+	gen_require(`
+		type droid_t, droid_unit_file_t;
+	')
+
+	systemd_exec_systemctl($1)
+	init_reload_services($1)
+	allow $1 droid_unit_file_t:file read_file_perms;
+	allow $1 droid_unit_file_t:service manage_service_perms;
+	ps_process_pattern($1, droid_t)
+')
+
+########################################
+## <summary>
+##	All of the rules required to administrate
+##	an droid environment.
+## </summary>
+## <param name="domain">
+##	<summary>Domain allowed access.</summary>
+## </param>
+## <param name="role">
+##	<summary>Role allowed access.</summary>
+## </param>
+#
+interface(`droid_admin',`
+	gen_require(`
+		type droid_t, droid_etc_t, droid_cert_t;
+		type droid_var_lib_t, droid_acme_t;
+	')
+
+	allow $1 droid_t:process { ptrace signal_perms };
+	ps_process_pattern($1, droid_t)
+
+	files_search_etc($1)
+	admin_pattern($1, { droid_etc_t droid_cert_t })
+	files_search_var_lib($1)
+	admin_pattern($1, { droid_var_lib_t droid_acme_t })
+
+	droid_systemctl($1)
+')
