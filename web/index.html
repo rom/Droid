@@ -1,0 +1,70 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<meta name="theme-color" content="#04050d">
+<meta name="description" content="Droid: infiltrate a hostile station, hack its robots in a circuit-routing duel and take over their bodies. 40 decks, bosses and six difficulties.">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<title>Droid</title>
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icons/icon-192.png">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="preload" href="fonts/orbitron-latin-900-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<div id="app">
+  <canvas id="game" aria-label="Droid game screen"></canvas>
+
+  <div id="hud" hidden>
+    <div class="hud-tl panel">
+      <div class="deck"><span id="hud-deck">DECK 01</span> <span id="hud-deckname" class="dim"></span></div>
+      <div id="hud-goal" class="goal"></div>
+    </div>
+    <div class="hud-tc">
+      <div id="hud-score" class="score">0</div>
+      <div id="hud-boss" class="bossbar" hidden><div class="bossname" id="hud-bossname"></div><div class="bar"><i id="hud-bossfill"></i></div><div class="bosslayers" id="hud-bosslayers"></div></div>
+    </div>
+    <div class="hud-tr panel"><canvas id="minimap" aria-label="Deck radar"></canvas></div>
+    <div class="hud-bl panel">
+      <div class="host">
+        <canvas id="hud-hosticon" width="96" height="96"></canvas>
+        <div class="hostinfo">
+          <div class="hostname"><b id="hud-code"></b> <span id="hud-class"></span></div>
+          <div class="bar hp"><i id="hud-hp"></i><span id="hud-hptext"></span></div>
+          <div class="weapon dim" id="hud-weapon"></div>
+        </div>
+      </div>
+      <div class="chips">
+        <span class="chip" title="Experience and rank"><b>XP</b> <span id="hud-xp">0</span> <em id="hud-rank"></em></span>
+        <span class="chip" title="Strength: damage and pulse length"><b>STR</b> <span id="hud-str">0</span></span>
+        <span class="chip" title="Stamina: energy and charges"><b>STA</b> <span id="hud-sta">0</span></span>
+        <span class="chip lives" title="Lives"><b>♥</b> <span id="hud-lives">3</span></span>
+      </div>
+    </div>
+    <div id="hud-hint" class="hint"></div>
+    <div id="hud-fps" class="fps" hidden></div>
+  </div>
+
+  <div id="touch" hidden>
+    <div id="stick-zone"></div>
+    <div id="stick" class="stick"><div class="stick-base"></div><div class="stick-knob"></div></div>
+    <div id="touch-buttons">
+      <button class="tb fire" data-btn="fire" aria-label="Fire">FIRE</button>
+      <button class="tb hack" data-btn="hack" aria-label="Hack">LINK</button>
+    </div>
+    <div id="touch-top">
+      <button class="tb small" data-btn="map" aria-label="Map">MAP</button>
+      <button class="tb small" data-btn="pause" aria-label="Pause">❚❚</button>
+    </div>
+  </div>
+
+  <div id="screens"></div>
+  <div id="crt" hidden></div>
+  <div id="toast" role="status" aria-live="polite"></div>
+</div>
+<script type="module" src="js/main.js"></script>
+</body>
+</html>
