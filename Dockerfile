@@ -37,8 +37,8 @@ RUN go build -buildvcs=false -ldflags "-s -w ${LDFLAGS}" -o /out/droid ./cmd/dro
 # runs as uid/gid 65532 ("nonroot").
 FROM gcr.io/distroless/static-debian12:nonroot
 LABEL org.opencontainers.image.title="droid" \
-      org.opencontainers.image.description="Droid - street-fighting arcade game server" \
-      org.opencontainers.image.source="https://github.com/rom/droid" \
+      org.opencontainers.image.description="Droid - robot-hacking arcade game server" \
+      org.opencontainers.image.source="https://github.com/rom/Droid" \
       org.opencontainers.image.licenses="GPL-3.0-or-later"
 COPY --from=build /out/droid /droid
 COPY --from=build --chown=65532:65532 /out/data /data

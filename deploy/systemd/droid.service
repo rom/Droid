@@ -1,4 +1,4 @@
-# systemd unit for Droid (droid), the street-fighting arcade game server.
+# systemd unit for Droid (droid), the robot-hacking arcade game server.
 #
 # Install:  sudo scripts/install.sh            (does all of the below for you)
 #   or by hand:
@@ -17,8 +17,8 @@
 # when you choose a port other than 8097 or a port below 1024.
 
 [Unit]
-Description=Droid street-fighting arcade game server
-Documentation=https://github.com/rom/droid
+Description=Droid robot-hacking arcade game server
+Documentation=https://github.com/rom/Droid
 Documentation=file:///usr/local/share/doc/droid/SECURITY.md
 After=network-online.target
 Wants=network-online.target

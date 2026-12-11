@@ -985,7 +985,7 @@ function frame(now) {
 
 function playFrame(dt) {
   deckTime += dt;
-  if (input.pressed('pause')) { pause(); return; }
+  if (input.pressed('pause') || input.pressed('confirm')) { pause(); return; }
   if (input.pressed('map')) { showMap = !showMap; sfx('menu'); }
   const p = world.player;
   const move = input.axis();

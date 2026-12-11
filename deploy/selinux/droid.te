@@ -1,4 +1,4 @@
-# SELinux policy module for Droid (droid), the street-fighting game server.
+# SELinux policy module for Droid (droid), the robot-hacking game server.
 #
 # Build:    deploy/selinux/build.sh            (needs selinux-policy-devel)
 # Install:  sudo deploy/selinux/build.sh --install [PORT ...]

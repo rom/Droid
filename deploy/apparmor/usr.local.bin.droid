@@ -1,4 +1,4 @@
-# AppArmor profile for Droid (droid), the street-fighting game server
+# AppArmor profile for Droid (droid), the robot-hacking game server
 # (Debian, Ubuntu, SUSE).
 #
 # Install:  sudo install -m 0644 deploy/apparmor/usr.local.bin.droid /etc/apparmor.d/

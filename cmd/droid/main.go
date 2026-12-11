@@ -1,4 +1,4 @@
-// Command droid serves Droid, a street-fighting arcade game for the
+// Command droid serves Droid, a robot-hacking arcade game for the
 // browser, together with its high score API.
 package main
 
