@@ -3,12 +3,13 @@
 
 import { DROID } from './droids.js';
 import { difficulty } from './settings.js';
+import { N_ } from './i18n.js';
 
 export const LEVELS = 40;
 
 export const RANKS = [
-  'Script Kiddie', 'Lurker', 'Packet Sniffer', 'Phreaker', 'Cracker', 'Exploit Writer', 'Shell Ghost',
-  'Sysop', 'Netrunner', 'Black Hat', 'Kernel Hacker', 'Superuser', 'Root',
+  N_('Script Kiddie'), N_('Lurker'), N_('Packet Sniffer'), N_('Phreaker'), N_('Cracker'), N_('Exploit Writer'), N_('Shell Ghost'),
+  N_('Sysop'), N_('Netrunner'), N_('Black Hat'), N_('Kernel Hacker'), N_('Superuser'), N_('Root'),
 ];
 
 /** Rank from XP: thresholds grow quadratically. */

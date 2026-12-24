@@ -2,6 +2,7 @@
 // wiring, travelling pulses, the core column, the two droids and the clock.
 
 import { TRAVEL, gadgetOutputs } from './hack.js';
+import { t as tr } from './i18n.js';
 import { drawDroid, glow, makeCanvas, roundRect } from './sprites.js';
 import { TAU, rgba, lighten, darken, rng, clamp } from './util.js';
 
@@ -314,10 +315,10 @@ export class HackView {
       const tx = s === 0 ? x + R * 1.6 : x - R * 1.6;
       ctx.font = `800 ${Math.round(U * 2.6)}px Orbitron, system-ui, sans-serif`;
       ctx.fillStyle = c;
-      ctx.fillText(mine ? 'YOU' : 'TARGET', tx, hy - U * 1.6);
+      ctx.fillText(mine ? tr('YOU') : tr('TARGET'), tx, hy - U * 1.6);
       ctx.font = `600 ${Math.round(U * 2.1)}px Inter, system-ui, sans-serif`;
       ctx.fillStyle = '#dfe8ff';
-      ctx.fillText(`${who.def.code} ${who.def.name}`, tx, hy + U * 1.4);
+      ctx.fillText(`${who.def.code} ${tr(who.def.name)}`, tx, hy + U * 1.4);
       // charges
       const n = duel.phase === 'select' ? (mine ? duel.chargesFor[0] : duel.chargesFor[1]) : duel.charges[s];
       const max = mine ? duel.chargesFor[0] : duel.chargesFor[1];
@@ -340,7 +341,7 @@ export class HackView {
     ctx.fillStyle = '#ffffff'; ctx.fillText(':', g.cx, hy + U * 1.2);
     ctx.font = `700 ${Math.round(U * 2)}px Orbitron, system-ui, sans-serif`;
     ctx.fillStyle = 'rgba(220,230,255,0.75)';
-    ctx.fillText(o.title || 'LINK', g.cx, hy - U * 5);
+    ctx.fillText(o.title || tr('LINK'), g.cx, hy - U * 5);
     // time bar
     const bw = g.coreW * 3, bx = g.cx - bw / 2, by = hy + U * 3.4;
     const f = duel.phase === 'select' ? 1 : duel.timeLeft / duel.time;
@@ -359,10 +360,10 @@ export class HackView {
       roundRect(ctx, g.cx - U * 30, H * 0.5 - U * 9, U * 60, U * 18, U * 2); ctx.fill();
       ctx.font = `900 ${Math.round(U * 4)}px Orbitron, system-ui, sans-serif`;
       ctx.fillStyle = '#ffffff';
-      ctx.fillText('CHOOSE YOUR SIDE', g.cx, H * 0.5 - U * 4);
+      ctx.fillText(tr('CHOOSE YOUR SIDE'), g.cx, H * 0.5 - U * 4);
       ctx.font = `600 ${Math.round(U * 2.2)}px Inter, system-ui, sans-serif`;
       ctx.fillStyle = 'rgba(220,230,255,0.85)';
-      ctx.fillText(o.selectHint || '← → to choose · FIRE to start', g.cx, H * 0.5 + U * 1);
+      ctx.fillText(o.selectHint || tr('← → to choose · FIRE to start'), g.cx, H * 0.5 + U * 1);
       ctx.font = `900 ${Math.round(U * 3.4)}px Orbitron, system-ui, sans-serif`;
       ctx.fillStyle = pc;
       ctx.fillText(String(n), g.cx, H * 0.5 + U * 5.5);
@@ -376,7 +377,7 @@ export class HackView {
       ctx.font = `900 ${Math.round(U * 7)}px Orbitron, system-ui, sans-serif`;
       ctx.shadowColor = c; ctx.shadowBlur = U * 3;
       ctx.fillStyle = lighten(c, 0.3);
-      ctx.fillText(win ? 'ACCESS GRANTED' : duel.result === 'draw' ? 'DEADLOCK' : 'ACCESS DENIED', W / 2, H * 0.5);
+      ctx.fillText(win ? tr('ACCESS GRANTED') : duel.result === 'draw' ? tr('DEADLOCK') : tr('ACCESS DENIED'), W / 2, H * 0.5);
     }
     ctx.restore();
   }

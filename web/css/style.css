@@ -242,3 +242,9 @@ body.reduce-motion *, body.reduce-motion *::before, body.reduce-motion *::after 
   .bossbar { width: 90vw; }
   #touch-top { top: auto; bottom: calc(14rem + var(--safe-b)); }
 }
+
+/* --- language flags: keep their corner free ------------------------------------ */
+.screen.dark { padding-top: calc(52px + var(--safe-t)); }
+.screen.still, .screen.still * { animation: none; }
+body:has(#lang-flags:not([hidden])) .hud-tr { visibility: hidden; }
+:lang(sv) .tb[data-btn=map] { font-size: 0.62rem; letter-spacing: 0; padding: 0; }

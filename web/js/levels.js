@@ -4,6 +4,7 @@
 
 import { rng, hash } from './util.js';
 import { ENEMY_CLASSES, DROID } from './droids.js';
+import { N_ } from './i18n.js';
 
 export const LEVEL_COUNT = 40;
 
@@ -12,25 +13,25 @@ export const T = { VOID: 0, FLOOR: 1, WALL: 2, BLOCK: 3, HALL: 4 };
 export const walkable = (t) => t === T.FLOOR || t === T.HALL;
 
 export const SECTORS = [
-  { id: 'cargo', name: 'Cargo Hold', floor: 'plates', light: '#ffd28a', hue: 35, music: { scale: 'minor', tempo: 104, flavor: 'pulse' } },
-  { id: 'maint', name: 'Maintenance', floor: 'grate', light: '#ff9a5a', hue: 20, music: { scale: 'dorian', tempo: 110, flavor: 'grit' } },
-  { id: 'hydro', name: 'Hydroponics', floor: 'tiles', light: '#8aff9a', hue: 130, music: { scale: 'pentatonic', tempo: 96, flavor: 'airy' } },
-  { id: 'reactor', name: 'Reactor', floor: 'hazard', light: '#ff6a3a', hue: 10, music: { scale: 'phrygian', tempo: 122, flavor: 'drive' } },
-  { id: 'cryo', name: 'Cryo Vault', floor: 'frost', light: '#8ae0ff', hue: 195, music: { scale: 'minor', tempo: 92, flavor: 'airy' } },
-  { id: 'server', name: 'Server Farm', floor: 'circuit', light: '#6a8aff', hue: 225, music: { scale: 'harmonic', tempo: 118, flavor: 'arp' } },
-  { id: 'command', name: 'Command Deck', floor: 'plates', light: '#e8f0ff', hue: 210, music: { scale: 'dorian', tempo: 112, flavor: 'pulse' } },
-  { id: 'core', name: 'The Core', floor: 'core', light: '#ff3df2', hue: 300, music: { scale: 'phrygian', tempo: 128, flavor: 'drive' } },
+  { id: 'cargo', name: N_('Cargo Hold'), floor: 'plates', light: '#ffd28a', hue: 35, music: { scale: 'minor', tempo: 104, flavor: 'pulse' } },
+  { id: 'maint', name: N_('Maintenance'), floor: 'grate', light: '#ff9a5a', hue: 20, music: { scale: 'dorian', tempo: 110, flavor: 'grit' } },
+  { id: 'hydro', name: N_('Hydroponics'), floor: 'tiles', light: '#8aff9a', hue: 130, music: { scale: 'pentatonic', tempo: 96, flavor: 'airy' } },
+  { id: 'reactor', name: N_('Reactor'), floor: 'hazard', light: '#ff6a3a', hue: 10, music: { scale: 'phrygian', tempo: 122, flavor: 'drive' } },
+  { id: 'cryo', name: N_('Cryo Vault'), floor: 'frost', light: '#8ae0ff', hue: 195, music: { scale: 'minor', tempo: 92, flavor: 'airy' } },
+  { id: 'server', name: N_('Server Farm'), floor: 'circuit', light: '#6a8aff', hue: 225, music: { scale: 'harmonic', tempo: 118, flavor: 'arp' } },
+  { id: 'command', name: N_('Command Deck'), floor: 'plates', light: '#e8f0ff', hue: 210, music: { scale: 'dorian', tempo: 112, flavor: 'pulse' } },
+  { id: 'core', name: N_('The Core'), floor: 'core', light: '#ff3df2', hue: 300, music: { scale: 'phrygian', tempo: 128, flavor: 'drive' } },
 ];
 
 const NAMES = [
-  'Loading Dock', 'Freight Lifts', 'Container Stacks', 'Customs Scanner', 'Cargo Spine',
-  'Coolant Pumps', 'Cable Runs', 'Drone Garage', 'Scrap Recycler', "Warden's Gate",
-  'Seed Vault', 'Algae Tanks', 'Greenhouse Ring', 'Irrigation Control', 'Biolab',
-  'Turbine Hall', 'Fuel Rods', 'Plasma Conduits', 'Containment Ring', "Overseer's Crucible",
-  'Cold Storage', 'Stasis Pods', 'Frost Lines', 'Cryo Morgue', 'Glacier Core',
-  'Patch Bay', 'Rack Aisles', 'Cooling Towers', 'Backup Archive', "Archon's Datacenter",
-  "Officers' Quarters", 'Comms Array', 'Navigation', 'Tactical Deck', 'The Bridge',
-  'Core Approach', 'Logic Spires', 'Memory Banks', 'Kernel Space', 'The Mainframe',
+  N_('Loading Dock'), N_('Freight Lifts'), N_('Container Stacks'), N_('Customs Scanner'), N_('Cargo Spine'),
+  N_('Coolant Pumps'), N_('Cable Runs'), N_('Drone Garage'), N_('Scrap Recycler'), N_('Warden\'s Gate'),
+  N_('Seed Vault'), N_('Algae Tanks'), N_('Greenhouse Ring'), N_('Irrigation Control'), N_('Biolab'),
+  N_('Turbine Hall'), N_('Fuel Rods'), N_('Plasma Conduits'), N_('Containment Ring'), N_('Overseer\'s Crucible'),
+  N_('Cold Storage'), N_('Stasis Pods'), N_('Frost Lines'), N_('Cryo Morgue'), N_('Glacier Core'),
+  N_('Patch Bay'), N_('Rack Aisles'), N_('Cooling Towers'), N_('Backup Archive'), N_('Archon\'s Datacenter'),
+  N_('Officers\' Quarters'), N_('Comms Array'), N_('Navigation'), N_('Tactical Deck'), N_('The Bridge'),
+  N_('Core Approach'), N_('Logic Spires'), N_('Memory Banks'), N_('Kernel Space'), N_('The Mainframe'),
 ];
 
 const BOSS_AT = { 10: 'warden', 20: 'overseer', 30: 'archon', 40: 'mainframe' };
