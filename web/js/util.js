@@ -1,6 +1,8 @@
 // Small helpers shared by every module: random numbers, maths, colours and
 // a tiny DOM builder (no HTML string parsing anywhere; the tests forbid it).
 
+import { locale } from './i18n.js';
+
 export const TAU = Math.PI * 2;
 export const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
 export const lerp = (a, b, t) => a + (b - a) * t;
@@ -84,7 +86,7 @@ export const validHex = (s) => typeof s === 'string' && /^#[0-9a-fA-F]{6}$/.test
 
 // --- formatting ----------------------------------------------------------------
 
-export const fmt = (n) => Math.round(n).toLocaleString('en-US');
+export const fmt = (n) => Math.round(n).toLocaleString(locale());
 export const pad = (n, w = 2) => String(n).padStart(w, '0');
 
 // --- DOM -------------------------------------------------------------------------

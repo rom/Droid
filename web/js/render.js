@@ -6,6 +6,7 @@
 
 import { T as TILE, walkable } from './levels.js';
 import { DROID } from './droids.js';
+import { t as tr } from './i18n.js';
 import { drawDroid, glow, makeCanvas, roundRect } from './sprites.js';
 import { TAU, rgba, mix, lighten, darken, rng, clamp } from './util.js';
 
@@ -245,7 +246,7 @@ export class Renderer {
     ctx.font = `700 ${Math.round(T * 0.2)}px Orbitron, system-ui, sans-serif`;
     ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
     ctx.fillStyle = c;
-    ctx.fillText(open ? 'LIFT' : 'LOCKED', x, y);
+    ctx.fillText(open ? tr('LIFT') : tr('LOCKED'), x, y);
     if (open) {
       ctx.globalCompositeOperation = 'lighter';
       const h = T * (1.4 + 0.2 * Math.sin(t * 4));
@@ -346,7 +347,7 @@ export class Renderer {
     ctx.font = `700 ${Math.round(T * 0.22)}px Orbitron, system-ui, sans-serif`;
     ctx.textAlign = 'center';
     ctx.fillStyle = color;
-    ctx.fillText(ok ? 'LINK' : 'FIREWALL UP', x, y - R - T * 0.12);
+    ctx.fillText(ok ? tr('LINK') : tr('FIREWALL UP'), x, y - R - T * 0.12);
     ctx.restore();
   }
 
@@ -555,7 +556,7 @@ export class Renderer {
     ctx.font = `700 ${Math.round(Math.min(W, H) * 0.035)}px Orbitron, system-ui, sans-serif`;
     ctx.textAlign = 'center';
     ctx.fillStyle = this.pal.accent;
-    ctx.fillText(`DECK ${String(d.level.n).padStart(2, '0')} · ${d.level.name.toUpperCase()}`, W / 2, oy - H * 0.03);
+    ctx.fillText(`${tr('DECK {n}', { n: String(d.level.n).padStart(2, '0') })} · ${tr(d.level.name).toUpperCase()}`, W / 2, oy - H * 0.03);
     ctx.restore();
   }
 }

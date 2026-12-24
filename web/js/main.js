@@ -16,6 +16,8 @@ import { LEVELS, LEVEL_COUNT, level as levelDef } from './levels.js';
 import { DROID, DROIDS, weaponOf } from './droids.js';
 import { drawDroid } from './sprites.js';
 import { api } from './api.js';
+import { t as tr, locale, onLang, pickLang, setLang } from './i18n.js';
+import { mountFlags, showFlags } from './flags.js';
 
 // --- globals ------------------------------------------------------------------------------
 
@@ -79,6 +81,7 @@ function touchWanted() {
   return input.lastDevice === 'touch' || (matchMedia('(pointer: coarse)').matches && input.lastDevice !== 'keyboard' && input.lastDevice !== 'gamepad');
 }
 function updateTouch() {
+  updateFlags();
   const inGame = ['play', 'intro', 'hack', 'hackIn', 'hackOut'].includes(mode);
   $('#touch').hidden = !(inGame && touchWanted());
 }
@@ -108,7 +111,7 @@ function exitToLauncher() {
 
 // --- screens and menu navigation ---------------------------------------------------------------
 
-/** Shows a screen. def: { el, back(), cls, tick(dt), keep (do not clear focus) } */
+/** Shows a screen. def: { el, back(), cls, again() (build it anew in another language) } */
 function show(def) {
   closeScreen();
   screen = def;
@@ -122,12 +125,32 @@ function show(def) {
   const first = def.focus || node.querySelector('.item.sel, .item:not(.disabled)');
   if (first) setFocus(first, false);
   input.just.clear();
+  updateFlags();
   return def;
 }
 function closeScreen() {
   if (screen && screen.leave) screen.leave();
   screen = null;
   screensEl.textContent = '';
+}
+
+/** The flags stay away while the deck is being played: the radar is there. */
+function updateFlags() { showFlags(['menu', 'paused', 'done', 'over'].includes(mode)); }
+
+/** After a language change: builds the open screen again, same focus and scroll. */
+function refreshScreen() {
+  if (screen && screen.again) {
+    const at = items().indexOf(screen.focused);
+    const top = $('.card', screen.root)?.scrollTop || 0;
+    input.capturing = null;
+    screen.again();
+    const n = items()[at];
+    if (n) setFocus(n, false);
+    const card = $('.card', screen.root);
+    if (card) card.scrollTop = top;
+    screen.root.classList.add('still');
+  }
+  updateHud(true);
 }
 function items() {
   if (!screen) return [];
@@ -217,7 +240,7 @@ function slider(label, get, set, step = 0.05, fmtv = (x) => Math.round(x * 100) 
 function colorPick(label, get, set, fallback) {
   const inp = el('input', { type: 'color', value: get() || fallback });
   inp.addEventListener('input', () => set(inp.value));
-  const reset = el('button.item.keybtn', { type: 'button', text: 'Theme', on: { click: (e) => { e.stopPropagation(); set(''); inp.value = fallback(); } } });
+  const reset = el('button.item.keybtn', { type: 'button', text: tr('Theme'), on: { click: (e) => { e.stopPropagation(); set(''); inp.value = fallback(); } } });
   const n = el('div.item', null, el('span.label', { text: label }), inp);
   n.addEventListener('click', (e) => { if (e.target !== inp) inp.click(); });
   n.append(reset);
@@ -255,47 +278,50 @@ function title() {
   updateTouch();
   const saved = C.loadRun();
   const menu = el('div.menu',
-    saved ? button(`Continue · Deck ${saved.level}`, () => continueRun(saved)) : null,
-    button('New game', newGame),
-    button('Top 10', () => scores()),
-    button('How to play', () => help()),
-    button('Settings', () => settingsScreen(title)),
-    framed ? button('Exit to arcade', exitToLauncher) : null,
+    saved ? button(tr('Continue · Deck {n}', { n: saved.level }), () => continueRun(saved)) : null,
+    button(tr('New game'), () => newGame()),
+    button(tr('Top 10'), () => scores()),
+    button(tr('How to play'), () => help()),
+    button(tr('Settings'), () => settingsScreen(title)),
+    framed ? button(tr('Exit to arcade'), exitToLauncher) : null,
   );
   const logo = el('div.logo', { text: 'DROID', 'data-text': 'DROID' });
   show({
     cls: 'dark',
     el: [
       el('div.title-wrap', null,
-        el('div', null, logo, el('div.tagline', { text: 'Infiltrate · Link · Take over' })),
+        el('div', null, logo, el('div.tagline', { text: tr('Infiltrate · Link · Take over') })),
         el('div.card', null, menu)),
-      el('div.footer', { text: `v${cfg.version} · ${framed ? 'hold Esc to leave the arcade' : 'Arrows/WASD move · Space fire · E link'}` }),
+      el('div.footer', { text: `v${cfg.version} · ${framed ? tr('hold Esc to leave the arcade') : tr('Arrows/WASD move · Space fire · E link')}` }),
     ],
     back: framed ? null : null,
+    again: title,
   });
   screen.root.classList.add('title');
 }
 
-function newGame() {
-  let start = 1;
+const lives = (n) => (n === 1 ? tr('1 life') : tr('{n} lives', { n }));
+
+function newGame(start = 1) {
   const pick = (d) => { settings.difficulty = d.id; saveSettings(); startRun(d.id, start); };
   const cards = DIFFICULTIES.map((d, i) => {
     const b = el('button.item.diff', { type: 'button', cls: d.id === settings.difficulty ? 'sel' : '' },
-      el('span.name', { text: d.name }),
+      el('span.name', { text: tr(d.name) }),
       el('span.pips', null, DIFFICULTIES.map((_, k) => el('i', { cls: k <= i ? 'on' : '' }))),
-      el('span.meta', { text: `${cfg.lives || d.lives} ${(cfg.lives || d.lives) === 1 ? 'life' : 'lives'} · ${cfg.hackTime || d.hackTime}s links · score ×${d.scoreMul}` }),
-      el('span.blurb', { text: d.blurb }));
+      el('span.meta', { text: `${lives(cfg.lives || d.lives)} · ${tr('{n}s links', { n: cfg.hackTime || d.hackTime })} · ${tr('score ×{n}', { n: d.scoreMul.toLocaleString(locale()) })}` }),
+      el('span.blurb', { text: tr(d.blurb) }));
     b.addEventListener('click', () => { sfx('coin'); pick(d); });
     return b;
   });
   const extra = [];
   if (cfg.allowLevelSelect) {
-    extra.push(el('div.grid2', null, choice('Start on deck', LEVELS.map((L) => ({ v: L.n, label: `${pad(L.n)} ${L.name}` })), () => start, (v) => { start = v; })));
+    extra.push(el('div.grid2', null, choice(tr('Start on deck'), LEVELS.map((L) => ({ v: L.n, label: `${pad(L.n)} ${tr(L.name)}` })), () => start, (v) => { start = v; })));
   }
   show({
-    el: el('div.card', null, el('h2', { text: 'Choose difficulty' }), extra, el('div.diffs', null, cards),
-      el('div.btnrow', null, button('Back', title))),
+    el: el('div.card', null, el('h2', { text: tr('Choose difficulty') }), extra, el('div.diffs', null, cards),
+      el('div.btnrow', null, button(tr('Back'), title))),
     back: title,
+    again: () => newGame(start),
   });
   const sel = $('.item.diff.sel', screen.root);
   if (sel) setFocus(sel);
@@ -304,79 +330,85 @@ function newGame() {
 // --- scores ---------------------------------------------------------------------------------------
 
 function scoreTable(entries, highlight) {
-  if (!entries || !entries.length) return el('div.empty', { text: 'No scores yet. Be the first.' });
+  if (!entries || !entries.length) return el('div.empty', { text: tr('No scores yet. Be the first.') });
   return el('table.scores', null,
-    el('thead', null, el('tr', null, ['#', 'Name', 'Score', 'Deck', 'Body', 'Level', 'Date'].map((h) => el('th', { text: h })))),
+    el('thead', null, el('tr', null, ['#', tr('Name'), tr('Score'), tr('Deck'), tr('Body'), tr('Level'), tr('Date')].map((h) => el('th', { text: h })))),
     el('tbody', null, entries.map((e, i) => el('tr', { cls: highlight && e.name === highlight.name && e.score === highlight.score ? 'me' : '' },
       el('td.rank', { text: String(i + 1) }),
       el('td', { text: e.name }),
       el('td.num', { text: fmt(e.score) }),
       el('td', { text: e.cleared ? '★ 40' : String(e.level) }),
-      el('td', { text: DROID[e.droid] ? DROID[e.droid].name : '—' }),
-      el('td', { text: difficulty(e.difficulty).name }),
-      el('td', { text: e.date ? new Date(e.date).toLocaleDateString() : '' })))));
+      el('td', { text: DROID[e.droid] ? tr(DROID[e.droid].name) : '—' }),
+      el('td', { text: tr(difficulty(e.difficulty).name) }),
+      el('td', { text: e.date ? new Date(e.date).toLocaleDateString(locale()) : '' })))));
 }
 
 function scores(sel = 'all', highlight = null, back = title) {
-  const body = el('div', null, el('div.empty', { text: 'Loading…' }));
+  const body = el('div', null, el('div.empty', { text: tr('Loading…') }));
   const load = async (d) => {
+    sel = d;
     body.textContent = '';
-    body.append(el('div.empty', { text: 'Loading…' }));
+    body.append(el('div.empty', { text: tr('Loading…') }));
     try {
       const r = await api.scores(d);
       body.textContent = '';
       body.append(scoreTable(r.entries, highlight));
     } catch {
       body.textContent = '';
-      body.append(el('div.empty', { text: 'The score server cannot be reached.' }));
+      body.append(el('div.empty', { text: tr('The score server cannot be reached.') }));
     }
   };
-  const list = [{ id: 'all', label: 'All' }, ...DIFFICULTIES.map((d) => ({ id: d.id, label: d.name }))];
+  const list = [{ id: 'all', label: tr('All') }, ...DIFFICULTIES.map((d) => ({ id: d.id, label: tr(d.name) }))];
   show({
-    el: el('div.card', { style: { minWidth: 'min(52rem, 100%)' } }, el('h2', { text: 'Top 10' }), tabs(list, sel, load), body, el('div.btnrow', null, button('Back', back))),
+    el: el('div.card', { style: { minWidth: 'min(52rem, 100%)' } }, el('h2', { text: tr('Top 10') }), tabs(list, sel, load), body, el('div.btnrow', null, button(tr('Back'), back))),
     back,
+    again: () => scores(sel, highlight, back),
   });
   load(sel);
 }
 
 // --- help ------------------------------------------------------------------------------------------
 
-function help(page = 'basics') {
+/** A text with elements where its {placeholders} are. */
+const mixed = (text, parts) => text.split(/\{(\w+)\}/).map((s, i) => (i % 2 ? parts[s] : s));
+
+function help(page = 'basics', back = title) {
   const body = el('div');
   const k = (a) => el('kbd', { text: keyName(settings.keys[a][0]) });
   const pages = {
     basics: () => [
-      el('h3', { text: 'Your mission' }),
-      el('p', { text: 'You are a Ghost: a small intrusion unit loose on a hostile space station. Every deck is patrolled by robots. Clear each deck of hostiles, then ride the lift down to the next. Forty decks lie between you and the Mainframe.' }),
-      el('p', null, 'Move with ', k('up'), k('left'), k('down'), k('right'), ', shoot with ', k('fire'), '. Walk up to a robot and press ', k('hack'), ' to link with it. Win the hacking duel and you take over its body: its armour, speed, weapon and hacking charges become yours.'),
-      el('p', { text: 'Bodies are mortal. If your host is destroyed you are thrown back into your fragile Ghost shell. On Normal and harder, hosts also burn out slowly, so keep moving up the food chain.' }),
-      el('p', { text: 'Green hexagon pads recharge energy. The radar in the corner shows every robot on the deck; the lift unlocks when the last hostile is gone.' }),
-      el('h3', { text: 'Bosses' }),
-      el('p', { text: 'Decks 10, 20 and 30 are guarded by bosses and deck 40 by the Mainframe. Their firewall makes them immune to links: shoot it down, then link while they are stunned. Bosses have several firewall layers, so you must win more than one duel.' }),
+      el('h3', { text: tr('Your mission') }),
+      el('p', { text: tr('You are a Ghost: a small intrusion unit loose on a hostile space station. Every deck is patrolled by robots. Clear each deck of hostiles, then ride the lift down to the next. Forty decks lie between you and the Mainframe.') }),
+      el('p', null, mixed(tr('Move with {move}, shoot with {fire}. Walk up to a robot and press {hack} to link with it. Win the hacking duel and you take over its body: its armour, speed, weapon and hacking charges become yours.'),
+        { move: [k('up'), k('left'), k('down'), k('right')], fire: k('fire'), hack: k('hack') })),
+      el('p', { text: tr('Bodies are mortal. If your host is destroyed you are thrown back into your fragile Ghost shell. On Normal and harder, hosts also burn out slowly, so keep moving up the food chain.') }),
+      el('p', { text: tr('Green hexagon pads recharge energy. The radar in the corner shows every robot on the deck; the lift unlocks when the last hostile is gone.') }),
+      el('h3', { text: tr('Bosses') }),
+      el('p', { text: tr('Decks 10, 20 and 30 are guarded by bosses and deck 40 by the Mainframe. Their firewall makes them immune to links: shoot it down, then link while they are stunned. Bosses have several firewall layers, so you must win more than one duel.') }),
     ],
     hacking: () => [
-      el('h3', { text: 'The hacking duel' }),
-      el('p', { text: 'A column of core bits sits between you and the target. Each side has its own circuit from its ports to the core. First choose a side (left or right) — compare the two circuits! Then spend charges to send pulses into your ports. When a pulse reaches the core it claims the bits its circuit feeds for as long as it lasts.' }),
-      el('p', { text: 'Bits keep their colour when nobody holds them. A bit held by both sides does not change. When the clock runs out, whoever owns more bits wins. Timing matters: the last claims decide.' }),
+      el('h3', { text: tr('The hacking duel') }),
+      el('p', { text: tr('A column of core bits sits between you and the target. Each side has its own circuit from its ports to the core. First choose a side (left or right) — compare the two circuits! Then spend charges to send pulses into your ports. When a pulse reaches the core it claims the bits its circuit feeds for as long as it lasts.') }),
+      el('p', { text: tr('Bits keep their colour when nobody holds them. A bit held by both sides does not change. When the clock runs out, whoever owns more bits wins. Timing matters: the last claims decide.') }),
       el('div.legend', null,
-        el('div', null, el('b', { text: 'Wire ' }), 'feeds one bit.'),
-        el('div', null, el('b', { text: 'Dead end ✕ ' }), 'goes nowhere. A wasted charge.'),
-        el('div', null, el('b', { text: 'Splitter ● ' }), 'one pulse feeds two (or three) bits.'),
-        el('div', null, el('b', { text: 'AND & ' }), 'needs pulses on both inputs at once.'),
-        el('div', null, el('b', { text: 'OR ≥1 ' }), 'either input will do.'),
-        el('div', null, el('b', { text: 'Crossing ' }), 'swaps two lines.'),
-        el('div', null, el('b', { text: 'Amplifier ▶ ' }), 'the pulse lasts longer.')),
-      el('p', null, 'Controls: ', k('up'), k('down'), ' choose a port, ', k('fire'), ' send a pulse. Mouse or touch: tap a row on your side.'),
+        el('div', null, el('b', { text: tr('Wire') + ' ' }), tr('feeds one bit.')),
+        el('div', null, el('b', { text: tr('Dead end ✕') + ' ' }), tr('goes nowhere. A wasted charge.')),
+        el('div', null, el('b', { text: tr('Splitter ●') + ' ' }), tr('one pulse feeds two (or three) bits.')),
+        el('div', null, el('b', { text: tr('AND &') + ' ' }), tr('needs pulses on both inputs at once.')),
+        el('div', null, el('b', { text: tr('OR ≥1') + ' ' }), tr('either input will do.')),
+        el('div', null, el('b', { text: tr('Crossing') + ' ' }), tr('swaps two lines.')),
+        el('div', null, el('b', { text: tr('Amplifier ▶') + ' ' }), tr('the pulse lasts longer.'))),
+      el('p', null, mixed(tr('Controls: {move} choose a port, {fire} send a pulse. Mouse or touch: tap a row on your side.'), { move: [k('up'), k('down')], fire: k('fire') })),
     ],
     progress: () => [
-      el('h3', { text: 'Growing stronger' }),
-      el('p', { text: 'Every deck you win gives XP, +1 Strength and +1 Stamina.' }),
+      el('h3', { text: tr('Growing stronger') }),
+      el('p', { text: tr('Every deck you win gives XP, +1 Strength and +1 Stamina.') }),
       el('div.legend', null,
-        el('div', null, el('b', { text: 'XP ' }), 'raises your rank, from Script Kiddie to Root. Every fourth rank adds a hacking charge.'),
-        el('div', null, el('b', { text: 'Strength ' }), 'more weapon damage and longer pulses in duels.'),
-        el('div', null, el('b', { text: 'Stamina ' }), 'more energy in every body, regeneration and an extra charge every five points.')),
-      el('h3', { text: 'Scoring' }),
-      el('p', { text: 'Points for robots destroyed and taken over (by class tier), each deck cleared, speed bonuses and bosses, multiplied by the difficulty. The best runs enter the top 10.' }),
+        el('div', null, el('b', { text: tr('XP') + ' ' }), tr('raises your rank, from Script Kiddie to Root. Every fourth rank adds a hacking charge.')),
+        el('div', null, el('b', { text: tr('Strength') + ' ' }), tr('more weapon damage and longer pulses in duels.')),
+        el('div', null, el('b', { text: tr('Stamina') + ' ' }), tr('more energy in every body, regeneration and an extra charge every five points.'))),
+      el('h3', { text: tr('Scoring') }),
+      el('p', { text: tr('Points for robots destroyed and taken over (by class tier), each deck cleared, speed bonuses and bosses, multiplied by the difficulty. The best runs enter the top 10.') }),
     ],
     robots: () => {
       const grid = el('div.dbgrid');
@@ -384,19 +416,20 @@ function help(page = 'basics') {
         const cv = el('canvas', { width: 128, height: 128 });
         const g = cv.getContext('2d');
         drawDroid(g, d, 64, 64, d.boss ? 40 : 36, { t: 1, angle: 0.4, label: true });
-        const w = d.weapon === 'none' ? 'Rams' : weaponOf(d).name;
-        grid.append(el('div.dbcard', null, cv, el('div', null, el('div.n', { text: `${d.code} ${d.name}` }),
-          el('div.s', { text: d.boss ? `Boss · ${d.wins} firewall layer${d.wins > 1 ? 's' : ''}` : `Tier ${d.tier} · ${d.hp} energy · ${w} · ${d.charges} charges` }))));
+        const w = d.weapon === 'none' ? tr('Rams') : tr(weaponOf(d).name);
+        grid.append(el('div.dbcard', null, cv, el('div', null, el('div.n', { text: `${d.code} ${tr(d.name)}` }),
+          el('div.s', { text: d.boss ? (d.wins > 1 ? tr('Boss · {n} firewall layers', { n: d.wins }) : tr('Boss · 1 firewall layer')) : tr('Tier {tier} · {hp} energy · {weapon} · {n} charges', { tier: d.tier, hp: d.hp, weapon: w, n: d.charges }) }))));
       }
-      return [el('p.sub', { text: 'Every class you can link with. Higher tiers are tougher, better armed and better hackers.' }), grid];
+      return [el('p.sub', { text: tr('Every class you can link with. Higher tiers are tougher, better armed and better hackers.') }), grid];
     },
   };
-  const render = (p) => { body.textContent = ''; body.append(...pages[p]()); };
+  const render = (p) => { page = p; body.textContent = ''; body.append(...pages[p]()); };
   show({
-    el: el('div.card.help', null, el('h2', { text: 'How to play' }),
-      tabs([{ id: 'basics', label: 'Basics' }, { id: 'hacking', label: 'Hacking' }, { id: 'progress', label: 'Progress' }, { id: 'robots', label: 'Robots' }], page, render),
-      body, el('div.btnrow', null, button('Back', title))),
-    back: title,
+    el: el('div.card.help', null, el('h2', { text: tr('How to play') }),
+      tabs([{ id: 'basics', label: tr('Basics') }, { id: 'hacking', label: tr('Hacking') }, { id: 'progress', label: tr('Progress') }, { id: 'robots', label: tr('Robots') }], page, render),
+      body, el('div.btnrow', null, button(tr('Back'), back))),
+    back,
+    again: () => help(page, back),
   });
   render(page);
 }
@@ -413,7 +446,7 @@ function settingsScreen(back, page = 'controls') {
         const slots = [0, 1].map((i) => {
           const b = el('button.item.keybtn', { type: 'button', text: keyName(settings.keys[a.id][i]) });
           b.addEventListener('click', () => {
-            b.classList.add('wait'); b.textContent = 'Press a key';
+            b.classList.add('wait'); b.textContent = tr('Press a key');
             sfx('select');
             const done = setTimeout(() => { input.capturing = null; b.classList.remove('wait'); b.textContent = keyName(settings.keys[a.id][i]); }, 6000);
             input.captureNext((code) => {
@@ -429,57 +462,58 @@ function settingsScreen(back, page = 'controls') {
           });
           return b;
         });
-        return el('div.bindrow.row', null, el('span.label', { text: a.name }), ...slots);
+        return el('div.bindrow.row', null, el('span.label', { text: tr(a.name) }), ...slots);
       });
       return [
-        el('p.sub', { text: 'Select a key slot and press the new key. Gamepads work out of the box (A fire, B/X link, Start pause, Y map).' }),
+        el('p.sub', { text: tr('Select a key slot and press the new key. Gamepads work out of the box (A fire, B/X link, Start pause, Y map).') }),
         ...rows,
-        el('div.btnrow', null, ...Object.entries(PRESETS).map(([id, p]) => button(p.name, () => { settings.keys = Settings.cloneKeys(p.keys); saveSettings(); render('controls'); }))),
+        el('div.btnrow', null, ...Object.entries(PRESETS).map(([id, p]) => button(tr(p.name), () => { settings.keys = Settings.cloneKeys(p.keys); saveSettings(); render('controls'); }))),
       ];
     },
     display: () => [
       el('div.grid2', null,
-        choice('Theme', Object.entries(THEMES).map(([id, th]) => ({ v: id, label: th.name })), get('theme'), set('theme')),
-        colorPick('Your circuit colour', get('playerColor'), set('playerColor'), () => THEMES[settings.theme].player),
-        colorPick('Enemy circuit colour', get('enemyColor'), set('enemyColor'), () => THEMES[settings.theme].enemy),
-        choice('Render quality', [{ v: 'auto', label: 'Auto' }, { v: 'high', label: 'High' }, { v: 'medium', label: 'Medium' }, { v: 'low', label: 'Low' }], get('quality'), set('quality')),
-        choice('Particles', [{ v: 'high', label: 'High' }, { v: 'medium', label: 'Medium' }, { v: 'low', label: 'Low' }], get('particles'), set('particles')),
-        slider('Interface size', () => (settings.uiScale - 0.7) / 0.9, (v) => { settings.uiScale = Math.round((0.7 + v * 0.9) * 20) / 20; saveSettings(); }, 0.0556, (v) => Math.round((0.7 + v * 0.9) * 100) + '%'),
-        toggle('Bloom glow', get('bloom'), set('bloom')),
-        toggle('Dynamic lighting', get('lighting'), set('lighting')),
-        toggle('CRT scanlines', get('crt'), set('crt')),
-        toggle('Screen shake', get('shake'), set('shake')),
-        toggle('Reduce motion', get('reduceMotion'), set('reduceMotion')),
-        toggle('Show FPS', get('showFps'), set('showFps'))),
+        choice(tr('Theme'), Object.entries(THEMES).map(([id, th]) => ({ v: id, label: tr(th.name) })), get('theme'), set('theme')),
+        colorPick(tr('Your circuit colour'), get('playerColor'), set('playerColor'), () => THEMES[settings.theme].player),
+        colorPick(tr('Enemy circuit colour'), get('enemyColor'), set('enemyColor'), () => THEMES[settings.theme].enemy),
+        choice(tr('Render quality'), [{ v: 'auto', label: tr('Auto') }, { v: 'high', label: tr('High') }, { v: 'medium', label: tr('Medium') }, { v: 'low', label: tr('Low') }], get('quality'), set('quality')),
+        choice(tr('Particles'), [{ v: 'high', label: tr('High') }, { v: 'medium', label: tr('Medium') }, { v: 'low', label: tr('Low') }], get('particles'), set('particles')),
+        slider(tr('Interface size'), () => (settings.uiScale - 0.7) / 0.9, (v) => { settings.uiScale = Math.round((0.7 + v * 0.9) * 20) / 20; saveSettings(); }, 0.0556, (v) => Math.round((0.7 + v * 0.9) * 100) + '%'),
+        toggle(tr('Bloom glow'), get('bloom'), set('bloom')),
+        toggle(tr('Dynamic lighting'), get('lighting'), set('lighting')),
+        toggle(tr('CRT scanlines'), get('crt'), set('crt')),
+        toggle(tr('Screen shake'), get('shake'), set('shake')),
+        toggle(tr('Reduce motion'), get('reduceMotion'), set('reduceMotion')),
+        toggle(tr('Show FPS'), get('showFps'), set('showFps'))),
     ],
     audio: () => [
       el('div.grid2', null,
-        toggle('Music', get('music'), set('music')),
-        toggle('Sound effects', get('sfx'), set('sfx')),
-        slider('Master volume', get('masterVolume'), set('masterVolume')),
-        slider('Music volume', get('musicVolume'), set('musicVolume')),
-        slider('Effects volume', get('sfxVolume'), (v) => { settings.sfxVolume = v; saveSettings(); sfx('menu'); })),
+        toggle(tr('Music'), get('music'), set('music')),
+        toggle(tr('Sound effects'), get('sfx'), set('sfx')),
+        slider(tr('Master volume'), get('masterVolume'), set('masterVolume')),
+        slider(tr('Music volume'), get('musicVolume'), set('musicVolume')),
+        slider(tr('Effects volume'), get('sfxVolume'), (v) => { settings.sfxVolume = v; saveSettings(); sfx('menu'); })),
     ],
     gameplay: () => [
       el('div.grid2', null,
-        choice('Default difficulty', DIFFICULTIES.map((d) => ({ v: d.id, label: d.name })), get('difficulty'), set('difficulty')),
-        toggle('Aim assist', get('aimAssist'), set('aimAssist')),
-        toggle('Auto fire', get('autoFire'), set('autoFire')),
-        toggle('Radar', get('minimap'), set('minimap')),
-        choice('Touch controls', [{ v: 'auto', label: 'Auto' }, { v: 'on', label: 'On' }, { v: 'off', label: 'Off' }], get('touch'), set('touch'))),
-      el('div.btnrow', null, button('Reset all settings', () => {
-        const keepName = settings.name;
-        settings = Settings.sanitize({ ...Settings.DEFAULTS, keys: Settings.cloneKeys(Settings.DEFAULTS.keys), name: keepName });
-        saveSettings(); render('gameplay'); toast('Settings reset');
+        choice(tr('Default difficulty'), DIFFICULTIES.map((d) => ({ v: d.id, label: tr(d.name) })), get('difficulty'), set('difficulty')),
+        toggle(tr('Aim assist'), get('aimAssist'), set('aimAssist')),
+        toggle(tr('Auto fire'), get('autoFire'), set('autoFire')),
+        toggle(tr('Radar'), get('minimap'), set('minimap')),
+        choice(tr('Touch controls'), [{ v: 'auto', label: tr('Auto') }, { v: 'on', label: tr('On') }, { v: 'off', label: tr('Off') }], get('touch'), set('touch'))),
+      el('div.btnrow', null, button(tr('Reset all settings'), () => {
+        const keepName = settings.name, keepLang = settings.lang;
+        settings = Settings.sanitize({ ...Settings.DEFAULTS, keys: Settings.cloneKeys(Settings.DEFAULTS.keys), name: keepName, lang: keepLang });
+        saveSettings(); render('gameplay'); toast(tr('Settings reset'));
       })),
     ],
   };
-  const render = (p) => { body.textContent = ''; body.append(...pages[p]()); };
+  const render = (p) => { page = p; body.textContent = ''; body.append(...pages[p]()); };
   show({
-    el: el('div.card', { style: { minWidth: 'min(54rem, 100%)' } }, el('h2', { text: 'Settings' }),
-      tabs([{ id: 'controls', label: 'Controls' }, { id: 'display', label: 'Display' }, { id: 'audio', label: 'Audio' }, { id: 'gameplay', label: 'Gameplay' }], page, render),
-      body, el('div.btnrow', null, button('Done', back))),
+    el: el('div.card', { style: { minWidth: 'min(54rem, 100%)' } }, el('h2', { text: tr('Settings') }),
+      tabs([{ id: 'controls', label: tr('Controls') }, { id: 'display', label: tr('Display') }, { id: 'audio', label: tr('Audio') }, { id: 'gameplay', label: tr('Gameplay') }], page, render),
+      body, el('div.btnrow', null, button(tr('Done'), back))),
     back,
+    again: () => settingsScreen(back, page),
   });
   render(page);
 }
@@ -493,7 +527,7 @@ async function startRun(diffId, startLevel = 1) {
     run.token = r.token;
   } catch {
     run.token = '';
-    toast('Score server offline: this run will not be ranked', 3200);
+    toast(tr('Score server offline: this run will not be ranked'), 3200);
   }
   C.saveRun(run);
   startDeck(startLevel);
@@ -519,19 +553,24 @@ function startDeck(n) {
   introT = 3.2;
   $('#hud').hidden = false;
   updateTouch();
+  deckIntro();
+  updateHud(true);
+}
+
+function deckIntro() {
   const L = world.L;
-  const warn = L.boss ? el('div.warn', { text: L.mega ? '⚠ MEGABOSS ⚠' : '⚠ BOSS DECK ⚠' }) : null;
-  const obj = L.boss ? `Bring down the firewall of ${DROID[L.boss].name} and link with it.` : `Neutralise ${world.total} hostile robots, then take the lift.`;
+  const warn = L.boss ? el('div.warn', { text: `⚠ ${L.mega ? tr('MEGABOSS') : tr('BOSS DECK')} ⚠` }) : null;
+  const obj = L.boss ? tr('Bring down the firewall of {name} and link with it.', { name: tr(DROID[L.boss].name) }) : tr('Neutralise {n} hostile robots, then take the lift.', { n: world.total });
   show({
     cls: 'clear',
     noNav: true,
     el: el('div.intro', null,
-      el('div.num', { text: 'DECK ' + pad(n) }),
-      el('div.name', { text: L.name }),
-      el('div.sector', { text: L.sector.name + ' · ' + difficulty(run.difficulty).name }),
+      el('div.num', { text: tr('DECK {n}', { n: pad(world.n) }) }),
+      el('div.name', { text: tr(L.name) }),
+      el('div.sector', { text: tr(L.sector.name) + ' · ' + tr(difficulty(run.difficulty).name) }),
       warn, el('div.obj', { text: obj })),
+    again: deckIntro,
   });
-  updateHud(true);
 }
 
 function pause() {
@@ -540,25 +579,29 @@ function pause() {
   sound.muffle(true);
   sfx('back');
   updateTouch();
+  pauseMenu();
+}
+
+function pauseMenu() {
   const resume = () => { closeScreen(); mode = 'play'; sound.muffle(false); updateTouch(); input.just.clear(); };
   const st = (diff) => el('div.stats', null,
-    el('span', { text: 'Deck' }), el('span.v', { text: `${pad(world.n)} ${world.L.name}` }),
-    el('span', { text: 'Difficulty' }), el('span.v', { text: diff.name }),
-    el('span', { text: 'Score' }), el('span.v', { text: fmt(run.score) }),
-    el('span', { text: 'Rank' }), el('span.v', { text: C.rankFor(run.xp).title }));
+    el('span', { text: tr('Deck') }), el('span.v', { text: `${pad(world.n)} ${tr(world.L.name)}` }),
+    el('span', { text: tr('Difficulty') }), el('span.v', { text: tr(diff.name) }),
+    el('span', { text: tr('Score') }), el('span.v', { text: fmt(run.score) }),
+    el('span', { text: tr('Rank') }), el('span.v', { text: tr(C.rankFor(run.xp).title) }));
   show({
-    el: el('div.card', null, el('h2', { text: 'Paused' }), st(difficulty(run.difficulty)),
+    el: el('div.card', null, el('h2', { text: tr('Paused') }), st(difficulty(run.difficulty)),
       el('div.menu', null,
-        button('Resume', resume),
-        button('Settings', () => settingsScreen(() => { mode = 'paused'; pauseAgain(); })),
-        button('How to play', () => helpFromPause()),
-        button('Quit to title (run is saved)', () => { closeScreen(); world = null; title(); }),
-        button('Abandon run', () => { closeScreen(); gameOver(false); }),
-        framed ? button('Exit to arcade', exitToLauncher) : null)),
+        button(tr('Resume'), resume),
+        button(tr('Settings'), () => settingsScreen(pauseAgain)),
+        button(tr('How to play'), () => help('basics', pauseAgain)),
+        button(tr('Quit to title (run is saved)'), () => { closeScreen(); world = null; title(); }),
+        button(tr('Abandon run'), () => { closeScreen(); gameOver(false); }),
+        framed ? button(tr('Exit to arcade'), exitToLauncher) : null)),
     back: resume,
+    again: pauseMenu,
   });
   function pauseAgain() { mode = 'play'; pause(); }
-  function helpFromPause() { help(); screen.back = () => { mode = 'play'; pause(); }; $$('.btnrow .item', screen.root).forEach((b) => b.addEventListener('click', (e) => { e.stopImmediatePropagation(); mode = 'play'; pause(); }, { capture: true })); }
 }
 
 function deckDone() {
@@ -569,6 +612,11 @@ function deckDone() {
   const g = C.completeDeck(run, world.n, stats);
   sfx('levelup');
   updateTouch();
+  deckSummary(stats, g);
+}
+
+function deckSummary(stats, g) {
+  const secs = stats.secs;
   const last = world.n >= LEVEL_COUNT;
   const next = () => {
     if (last) { victory(); return; }
@@ -578,21 +626,22 @@ function deckDone() {
   };
   show({
     el: el('div.card', { style: { minWidth: 'min(34rem, 100%)', textAlign: 'center' } },
-      el('h2', { text: `Deck ${pad(world.n)} cleared` }),
+      el('h2', { text: tr('Deck {n} cleared', { n: pad(world.n) }) }),
       el('div.gain', null,
-        el('div', null, el('b', { text: '+' + g.xp }), el('span', { text: 'XP' })),
-        el('div', null, el('b', { text: '+1' }), el('span', { text: 'Strength' })),
-        el('div', null, el('b', { text: '+1' }), el('span', { text: 'Stamina' }))),
-      g.rankUp ? el('div.rankup', { text: `▲ Rank up: ${g.rankUp}` }) : null,
+        el('div', null, el('b', { text: '+' + g.xp }), el('span', { text: tr('XP') })),
+        el('div', null, el('b', { text: '+1' }), el('span', { text: tr('Strength') })),
+        el('div', null, el('b', { text: '+1' }), el('span', { text: tr('Stamina') }))),
+      g.rankUp ? el('div.rankup', { text: '▲ ' + tr('Rank up: {rank}', { rank: tr(g.rankUp) }) }) : null,
       el('div.stats', { style: { textAlign: 'left' } },
-        el('span', { text: 'Robots destroyed' }), el('span.v', { text: String(stats.kills.length) }),
-        el('span', { text: 'Robots linked' }), el('span.v', { text: String(stats.takeovers.length) }),
-        el('span', { text: 'Time' }), el('span.v', { text: `${Math.floor(secs / 60)}:${pad(secs % 60)}` }),
-        el('span', { text: 'Deck bonus' }), el('span.v', { text: '+' + fmt(g.deckBonus) }),
-        el('span', { text: 'Speed bonus' }), el('span.v', { text: '+' + fmt(g.timeBonus) }),
-        el('span', { text: 'Score' }), el('span.v', { text: fmt(run.score) })),
-      el('div.menu', null, button(last ? 'Continue' : `Descend to deck ${pad(world.n + 1)}`, next))),
+        el('span', { text: tr('Robots destroyed') }), el('span.v', { text: String(stats.kills.length) }),
+        el('span', { text: tr('Robots linked') }), el('span.v', { text: String(stats.takeovers.length) }),
+        el('span', { text: tr('Time') }), el('span.v', { text: `${Math.floor(secs / 60)}:${pad(secs % 60)}` }),
+        el('span', { text: tr('Deck bonus') }), el('span.v', { text: '+' + fmt(g.deckBonus) }),
+        el('span', { text: tr('Speed bonus') }), el('span.v', { text: '+' + fmt(g.timeBonus) }),
+        el('span', { text: tr('Score') }), el('span.v', { text: fmt(run.score) })),
+      el('div.menu', null, button(last ? tr('Continue') : tr('Descend to deck {n}', { n: pad(world.n + 1) }), next))),
     back: null,
+    again: () => deckSummary(stats, g),
   });
 }
 
@@ -617,13 +666,13 @@ async function submitScore(name, cleared) {
     const r = await api.submit(body);
     return r;
   } catch (e) {
-    toast('Score not saved: ' + e.message, 3500);
+    toast(tr('Score not saved: {error}', { error: e.status ? tr(e.message) : tr('no contact with the server') }), 3500);
     return null;
   }
 }
 
-function nameEntry(heading, bigText, good, cleared) {
-  const inp = el('input.name.item', { type: 'text', maxLength: cfg.maxNameLength, value: settings.name || '', placeholder: 'YOUR CALLSIGN', autocomplete: 'off', spellcheck: false });
+function nameEntry(cleared, value = settings.name || '') {
+  const inp = el('input.name.item', { type: 'text', maxLength: cfg.maxNameLength, value, placeholder: tr('YOUR CALLSIGN'), autocomplete: 'off', spellcheck: false });
   let sent = false;
   const submit = async () => {
     if (sent) return;
@@ -640,18 +689,19 @@ function nameEntry(heading, bigText, good, cleared) {
   inp.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); submit(); } });
   show({
     el: el('div.card', { style: { minWidth: 'min(32rem, 100%)', textAlign: 'center' } },
-      el('h2', { text: heading }),
-      el('div.big', { cls: good ? 'good' : 'bad', text: bigText }),
+      el('h2', { text: cleared ? tr('Root access granted') : tr('Signal lost') }),
+      el('div.big', { cls: cleared ? 'good' : 'bad', text: cleared ? tr('VICTORY') : tr('GAME OVER') }),
       el('div.stats', { style: { textAlign: 'left' } },
-        el('span', { text: 'Final score' }), el('span.v', { text: fmt(run.score) }),
-        el('span', { text: 'Deck reached' }), el('span.v', { text: cleared ? 'All 40' : String(run.level) }),
-        el('span', { text: 'Robots linked' }), el('span.v', { text: String(run.takeovers) }),
-        el('span', { text: 'Rank' }), el('span.v', { text: C.rankFor(run.xp).title })),
-      el('p.sub', { text: 'A new top 10 score! Enter your callsign.' }),
+        el('span', { text: tr('Final score') }), el('span.v', { text: fmt(run.score) }),
+        el('span', { text: tr('Deck reached') }), el('span.v', { text: cleared ? tr('All 40') : String(run.level) }),
+        el('span', { text: tr('Robots linked') }), el('span.v', { text: String(run.takeovers) }),
+        el('span', { text: tr('Rank') }), el('span.v', { text: tr(C.rankFor(run.xp).title) })),
+      el('p.sub', { text: tr('A new top 10 score! Enter your callsign.') }),
       inp,
-      el('div.btnrow', null, button('Submit', submit), button('Skip', () => { C.clearRun(); title(); }))),
+      el('div.btnrow', null, button(tr('Submit'), submit), button(tr('Skip'), () => { C.clearRun(); title(); }))),
     focus: inp,
     back: null,
+    again: () => { if (!sent) nameEntry(cleared, inp.value); },
   });
   setTimeout(() => inp.focus(), 50);
 }
@@ -659,7 +709,7 @@ function nameEntry(heading, bigText, good, cleared) {
 function afterSubmit(r, name) {
   const hl = r && r.qualified ? { name: r.entries[r.rank - 1]?.name || name, score: run.score } : null;
   scores(run.difficulty, hl, title);
-  if (r && r.qualified) toast(`Rank #${r.rank} on ${difficulty(run.difficulty).name}!`, 3500);
+  if (r && r.qualified) toast(tr('Rank #{n} on {difficulty}!', { n: r.rank, difficulty: tr(difficulty(run.difficulty).name) }), 3500);
 }
 
 async function gameOver(cleared) {
@@ -669,7 +719,7 @@ async function gameOver(cleared) {
   $('#hud').hidden = true;
   if (!run.token) { C.clearRun(); endScreen(cleared, null); return; }
   const q = await qualifies(run.score, run.difficulty);
-  if (q || !settings.name) nameEntry(cleared ? 'Root access granted' : 'Signal lost', cleared ? 'VICTORY' : 'GAME OVER', cleared, cleared);
+  if (q || !settings.name) nameEntry(cleared);
   else {
     const r = await submitScore(settings.name, cleared);
     C.clearRun();
@@ -680,13 +730,14 @@ async function gameOver(cleared) {
 function endScreen(cleared, r) {
   show({
     el: el('div.card', { style: { minWidth: 'min(32rem, 100%)', textAlign: 'center' } },
-      el('h2', { text: cleared ? 'Root access granted' : 'Signal lost' }),
-      el('div.big', { cls: cleared ? 'good' : 'bad', text: cleared ? 'VICTORY' : 'GAME OVER' }),
+      el('h2', { text: cleared ? tr('Root access granted') : tr('Signal lost') }),
+      el('div.big', { cls: cleared ? 'good' : 'bad', text: cleared ? tr('VICTORY') : tr('GAME OVER') }),
       el('div.stats', { style: { textAlign: 'left' } },
-        el('span', { text: 'Final score' }), el('span.v', { text: fmt(run.score) }),
-        el('span', { text: 'Deck reached' }), el('span.v', { text: cleared ? 'All 40' : String(run.level) })),
-      el('div.menu', null, button('Play again', newGame), button('Top 10', () => scores(run.difficulty, null, title)), button('Title', title))),
+        el('span', { text: tr('Final score') }), el('span.v', { text: fmt(run.score) }),
+        el('span', { text: tr('Deck reached') }), el('span.v', { text: cleared ? tr('All 40') : String(run.level) })),
+      el('div.menu', null, button(tr('Play again'), () => newGame()), button(tr('Top 10'), () => scores(run.difficulty, null, title)), button(tr('Title'), title))),
     back: title,
+    again: () => endScreen(cleared, r),
   });
 }
 
@@ -695,13 +746,18 @@ function victory() {
   run.cleared = true;
   sound.playMusic(VICTORY_MUSIC);
   sfx('win');
+  victoryScreen();
+}
+
+function victoryScreen() {
   show({
     el: el('div.card', { style: { maxWidth: '40rem', textAlign: 'center' } },
-      el('h2', { text: 'The Mainframe is yours' }),
-      el('p', { text: 'The last firewall folds. Every door, every lift and every robot on the station answers to you now. Somewhere far below, the reactor hums a new tune.' }),
-      el('p.sub', { text: 'Forty decks. One Ghost. Root.' }),
-      el('div.menu', null, button('Claim your place', () => gameOver(true)))),
+      el('h2', { text: tr('The Mainframe is yours') }),
+      el('p', { text: tr('The last firewall folds. Every door, every lift and every robot on the station answers to you now. Somewhere far below, the reactor hums a new tune.') }),
+      el('p.sub', { text: tr('Forty decks. One Ghost. Root.') }),
+      el('div.menu', null, button(tr('Claim your place'), () => gameOver(true)))),
     back: null,
+    again: victoryScreen,
   });
 }
 
@@ -780,9 +836,9 @@ function finishHack() {
   const result = duel.result;
   if (result === 'draw') { beginHack(hk.target); return; }
   const out = world.linkResult(hk.target, result === 'win');
-  if (out.takeover) toast(`You are now ${DROID[out.takeover].code} ${DROID[out.takeover].name}`);
-  if (out.ejected) toast('Link failed: host burned out!');
-  if (out.boss === 'layer') toast(`Firewall layer breached (${hk.target.wins}/${hk.target.c.wins}). Bring it down again!`, 3000);
+  if (out.takeover) toast(tr('You are now {name}', { name: `${DROID[out.takeover].code} ${tr(DROID[out.takeover].name)}` }));
+  if (out.ejected) toast(tr('Link failed: host burned out!'));
+  if (out.boss === 'layer') toast(tr('Firewall layer breached ({n}/{of}). Bring it down again!', { n: hk.target.wins, of: hk.target.c.wins }), 3000);
   duel = null;
   mode = 'hackOut';
   transT = 0;
@@ -813,19 +869,19 @@ function worldEvents() {
       case 'death':
         sfx('death');
         if (world.over) { mode = 'dying'; dyingT = 2.4; }
-        else toast(`Ghost destroyed · ${e.lives} ${e.lives === 1 ? 'life' : 'lives'} left`, 2600);
+        else toast(e.lives === 1 ? tr('Ghost destroyed · 1 life left') : tr('Ghost destroyed · {n} lives left', { n: e.lives }), 2600);
         break;
       case 'pad': sfx('recharge', { vol: 0.5 }); break;
       case 'shield': sfx('shield', { vol: 0.6 }); break;
-      case 'shieldDown': sfx('shielddown'); toast('FIREWALL DOWN — LINK NOW!', 2500); break;
+      case 'shieldDown': sfx('shielddown'); toast(tr('FIREWALL DOWN — LINK NOW!'), 2500); break;
       case 'shieldUp': sfx('shield', { pitch: 0.6 }); break;
       case 'bossLayer': sfx('shielddown'); break;
-      case 'bossDown': sfx('bigexplode'); setTimeout(() => sfx('win'), 700); toast(e.mega ? 'THE MAINFRAME FALLS' : `${DROID[e.cls].name} destroyed!`, 3000); break;
+      case 'bossDown': sfx('bigexplode'); setTimeout(() => sfx('win'), 700); toast(e.mega ? tr('THE MAINFRAME FALLS') : tr('{name} destroyed!', { name: tr(DROID[e.cls].name) }), 3000); break;
       case 'summon': sfx('link', { vol: 0.4 }); break;
       case 'bossCharge': sfx('eshoot', { pitch: 0.4 }); break;
-      case 'liftOpen': sfx('liftopen'); toast('Lift online — head for the exit', 2600); break;
-      case 'noTarget': sfx('error'); hint('Move next to a robot to link', 1.5); break;
-      case 'bossIntro': sfx('alarm'); toast(`⚠ ${DROID[e.cls].name.toUpperCase()} ⚠`, 3000); break;
+      case 'liftOpen': sfx('liftopen'); toast(tr('Lift online — head for the exit'), 2600); break;
+      case 'noTarget': sfx('error'); hint(tr('Move next to a robot to link'), 1.5); break;
+      case 'bossIntro': sfx('alarm'); toast(`⚠ ${tr(DROID[e.cls].name).toUpperCase()} ⚠`, 3000); break;
       case 'hack': beginHack(e.target); return;
       case 'exit': sfx('lift'); deckDone(); return;
     }
@@ -844,23 +900,23 @@ function updateHud(force = false) {
   if (!world || world.demo || !run) return;
   if (force) hudCache = {};
   const p = world.player, def = DROID[p.cls];
-  setText('hud-deck', 'DECK ' + pad(world.n));
-  setText('hud-deckname', world.L.name);
+  setText('hud-deck', tr('DECK {n}', { n: pad(world.n) }));
+  setText('hud-deckname', tr(world.L.name));
   const goal = $('#hud-goal');
-  const goalText = world.liftOpen ? '▶ LIFT ONLINE' : world.L.boss ? `DOWN ${DROID[world.L.boss].name.toUpperCase()}` : `HOSTILES ${world.remaining} / ${world.total}`;
+  const goalText = world.liftOpen ? '▶ ' + tr('LIFT ONLINE') : world.L.boss ? tr('DOWN {name}', { name: tr(DROID[world.L.boss].name).toUpperCase() }) : tr('HOSTILES {n} / {of}', { n: world.remaining, of: world.total });
   setText('hud-goal', goalText);
   goal.classList.toggle('open', world.liftOpen);
   setText('hud-score', fmt(run.score));
   setText('hud-code', def.code);
-  setText('hud-class', def.name);
+  setText('hud-class', tr(def.name));
   const f = clamp(p.hp / p.maxHp, 0, 1);
   $('#hud-hp').style.width = (f * 100).toFixed(1) + '%';
   $('#hud-hp').parentElement.classList.toggle('low', f < 0.25);
-  setText('hud-hptext', `${Math.ceil(Math.max(0, p.hp))} / ${p.maxHp}${p.cls !== 'ghost' && world.diff.burnout > 0 ? ' · burning' : ''}`);
-  setText('hud-weapon', `${weaponOf(def).name} · ${C.playerCharges(run, p.cls)} link charges`);
+  setText('hud-hptext', `${Math.ceil(Math.max(0, p.hp))} / ${p.maxHp}${p.cls !== 'ghost' && world.diff.burnout > 0 ? ' · ' + tr('burning') : ''}`);
+  setText('hud-weapon', `${tr(weaponOf(def).name)} · ${tr('{n} link charges', { n: C.playerCharges(run, p.cls) })}`);
   const rk = C.rankFor(run.xp);
   setText('hud-xp', fmt(run.xp));
-  setText('hud-rank', rk.title);
+  setText('hud-rank', tr(rk.title));
   setText('hud-str', String(run.strength));
   setText('hud-sta', String(run.stamina));
   setText('hud-lives', String(Math.max(0, run.lives)));
@@ -868,17 +924,17 @@ function updateHud(force = false) {
   const bb = $('#hud-boss');
   bb.hidden = !(boss && world.bossSeen);
   if (boss && world.bossSeen) {
-    setText('hud-bossname', `${boss.c.code} ${boss.c.name.toUpperCase()}`);
+    setText('hud-bossname', `${boss.c.code} ${tr(boss.c.name).toUpperCase()}`);
     $('#hud-bossfill').style.width = (boss.shield / boss.shieldMax * 100).toFixed(1) + '%';
     bb.classList.toggle('down', boss.shield <= 0);
-    setText('hud-bosslayers', boss.shield <= 0 ? 'FIREWALL DOWN · LINK NOW' : `FIREWALL · LAYER ${boss.wins + 1} OF ${boss.c.wins}`);
+    setText('hud-bosslayers', boss.shield <= 0 ? tr('FIREWALL DOWN · LINK NOW') : tr('FIREWALL · LAYER {n} OF {of}', { n: boss.wins + 1, of: boss.c.wins }));
   }
   // hint line
   let h = '';
   if (hintT > 0) h = hintText;
   else if (mode === 'play') {
     const link = world.linkTarget();
-    if (link) h = `${keyName(settings.keys.hack[0])} · LINK WITH ${link.c.code} ${link.c.name.toUpperCase()}`;
+    if (link) h = `${keyName(settings.keys.hack[0])} · ${tr('LINK WITH {name}', { name: `${link.c.code} ${tr(link.c.name).toUpperCase()}` })}`;
   }
   setText('hud-hint', h);
   if (hudCache.icon !== p.cls + Math.floor(t * 4)) {
@@ -957,8 +1013,8 @@ function frame(now) {
       hackView.draw(renderer.ctx, renderer.W, renderer.H, duel, {
         t, colors: [pal.player, pal.enemy], accent: pal.accent, intro: hk.intro, endT: hk.endT,
         player: { def: DROID[world.player.cls] }, enemy: { def: target.c },
-        title: target.boss ? `FIREWALL LAYER ${target.wins + 1} / ${target.c.wins}` : `LINKING WITH ${target.c.code}`,
-        selectHint: touchWanted() ? 'Tap a side to choose · tap it again to start' : `${keyName(settings.keys.left[0])} ${keyName(settings.keys.right[0])} choose · ${keyName(settings.keys.fire[0])} start`,
+        title: target.boss ? tr('FIREWALL LAYER {n} / {of}', { n: target.wins + 1, of: target.c.wins }) : tr('LINKING WITH {name}', { name: target.c.code }),
+        selectHint: touchWanted() ? tr('Tap a side to choose · tap it again to start') : tr('{keys} choose · {fire} start', { keys: `${keyName(settings.keys.left[0])} ${keyName(settings.keys.right[0])}`, fire: keyName(settings.keys.fire[0]) }),
       });
       break;
     }
@@ -1046,6 +1102,10 @@ if (location.hash.includes('debug')) {
     startRun, startDeck: (n) => { if (!run) run = C.newRun('normal'); startDeck(n); }, beginHack, title, settings: () => settings, applySettings, renderer,
   };
 }
+
+setLang(pickLang(settings.lang));
+mountFlags((code) => { settings.lang = code; Settings.save(settings); });
+onLang(refreshScreen);
 
 async function boot() {
   try { cfg = { ...cfg, ...(await api.config()) }; } catch { /* offline: defaults */ }

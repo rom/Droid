@@ -4,6 +4,7 @@
 import { TAU, rgba, lighten } from './util.js';
 import { glow } from './sprites.js';
 import { DROID } from './droids.js';
+import { t as tr } from './i18n.js';
 
 const MAX = 1400;
 
@@ -95,10 +96,10 @@ export class Fx {
         this.sparks(e.x, e.y, pal.player, 30, 6, 0.5);
         this.light(e.x, e.y, 5, pal.player, 0.6);
         this.flash = 0.35;
-        if (e.pts) this.text(e.x, e.y - 0.8, 'LINKED +' + e.pts, pal.player, 0.42, 1.5);
+        if (e.pts) this.text(e.x, e.y - 0.8, tr('LINKED +{n}', { n: e.pts }), pal.player, 0.42, 1.5);
         break;
       }
-      case 'hostLost': this.explosion(e.x, e.y, DROID[e.cls].accent, true); this.text(e.x, e.y - 0.8, 'HOST LOST', '#ff6080', 0.45, 1.6); break;
+      case 'hostLost': this.explosion(e.x, e.y, DROID[e.cls].accent, true); this.text(e.x, e.y - 0.8, tr('HOST LOST'), '#ff6080', 0.45, 1.6); break;
       case 'death': this.explosion(e.x, e.y, pal.player, true); this.flash = 0.6; break;
       case 'pad': this.ring(e.x, e.y, '#60ffa0', 0.8, 0.5, 0.06); this.embers(e.x, e.y, '#60ffa0', 4, 1, 0.8); break;
       case 'shield': this.sparks(e.x, e.y, DROID[e.cls].accent, 4, 4, 0.2); break;

@@ -27,6 +27,8 @@ weapons. Forty decks, a boss every ten and the Mainframe on deck 40.
   custom colours, graphics quality, audio volumes.
 * **Procedural graphics and audio**: dynamic lighting, bloom, particles,
   synthesised sound effects and a generated soundtrack for every deck.
+* **English and Swedish**: follows the browser, or pick a flag in the top
+  right corner.
 * **Keyboard, mouse, gamepad and touch**; phones, tablets, desktops and
   4K TVs.
 * **One static Go binary** with the client embedded, hardened with
